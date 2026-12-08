@@ -1,0 +1,38 @@
+# PECK Fitness
+
+> PECK Fitness builds practical, purpose-built strength and mobility hardware — led by the PECK Fitness Adjustable Dual Slant Board — paired with guided digital routines, incline simulation, and workout timers.
+
+- Canonical Site: https://peckfitness.ai/
+- Support Contact: hello@peckfitness.ai
+- Brand Pillars: Performance · Endurance · Conditioning · Kinetics
+- Tagline: Built on Purpose. Driven by Performance.
+
+## Core Product: PECK Fitness Adjustable Dual Slant Board
+- In the set: Two independent adjustable aluminum slant boards
+- Construction: Aluminum with protective floor pads
+- Surface: Textured grip surface
+- Incline range: 10° to 50° adjustable incline
+- Handle: Integrated high-end handle designed for stretching, mobility movements, and resistance band anchoring (not a standing balance support)
+- Storage: Fold-flat design for compact home gym storage
+- Finish: Military Green / Matte Black / White
+- Manufacturing origin: Manufactured in China
+- Specs pending verification: Final tested load limit (per board vs. per set), exact dimensions, and exact product weight are currently being verified and are not quoted until lab testing concludes.
+
+## Safety & Compliance Boundaries
+- Always place boards on a firm, level, dry surface and adjust each board while completely unloaded. Never change incline angles while standing on the board.
+- Controlled movements only — no jumping, bouncing, stacking boards, or using on elevated surfaces.
+- Stop immediately if experiencing sharp pain, numbness, tingling, or dizziness.
+- General fitness scope: The boards are designed for general fitness stretching, mobility work, and selected strength exercises — not as medical devices or a replacement for physical therapy or professional healthcare. No specific outcomes or timelines are guaranteed.
+
+## Key Pages
+- [Landing Page & FAQ](https://peckfitness.ai/): Product overview, verified specs, training app preview, and frequently asked questions (`/#faq`).
+- [PECK Train App](https://peckfitness.ai/train): Standalone companion web app with 5 guided slant board flows, custom interval & stretch hold timers, 10°–50° incline lab simulator, recovery breath studio, and progress tracking.
+- [PECK AI Assistant](https://peckfitness.ai/assistant): Interactive support concierge trained on official PECK setup, routine, care, and safety guidance.
+- [PECK Training & Mobility Blog](https://peckfitness.ai/blog): SEO and AEO training guides on slant board biomechanics, angles, squat depth, calf/ankle mobility, and board care.
+
+## Training Guides
+- [Dual Slant Board vs. Single Slant Board & Foam Squat Wedges](https://peckfitness.ai/blog/dual-slant-board-vs-single-slant-board-foam-wedges)
+- [Slant Board Angles Explained (10°–50°)](https://peckfitness.ai/blog/slant-board-angles-guide-10-to-50-degrees)
+- [Heel-Elevated Squats on a Slant Board](https://peckfitness.ai/blog/heel-elevated-squats-slant-board-guide)
+- [5-Minute Calf & Ankle Mobility Routine on a Slant Board](https://peckfitness.ai/blog/calf-and-ankle-mobility-slant-board-routine)
+- [How to Set Up, Train Safely On, and Care for Your Aluminum Dual Slant Board](https://peckfitness.ai/blog/aluminum-slant-board-setup-safety-care-guide)

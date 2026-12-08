@@ -43,19 +43,22 @@ const CONTACT_EMAIL = 'hello@peckfitness.ai';
   const menuToggle = $('#menu-toggle');
   const mobileMenu = $('#mobile-menu');
   const setMenu = (open) => {
+    if (!menuToggle || !mobileMenu) return;
     menuToggle.setAttribute('aria-expanded', String(open));
     menuToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     mobileMenu.classList.toggle('open', open);
     mobileMenu.setAttribute('aria-hidden', String(!open));
     document.documentElement.classList.toggle('menu-open', open);
   };
-  setMenu(false);
-  menuToggle.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
-  $$('a', mobileMenu).forEach((a) => a.addEventListener('click', () => setMenu(false)));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
-  // If the menu is open and the viewport grows past the mobile breakpoint,
-  // the toggle disappears — close the menu so scrolling isn't left locked.
-  window.matchMedia('(min-width: 981px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+  if (menuToggle && mobileMenu) {
+    setMenu(false);
+    menuToggle.addEventListener('click', () => setMenu(menuToggle.getAttribute('aria-expanded') !== 'true'));
+    $$('a', mobileMenu).forEach((a) => a.addEventListener('click', () => setMenu(false)));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+    // If the menu is open and the viewport grows past the mobile breakpoint,
+    // the toggle disappears — close the menu so scrolling isn't left locked.
+    window.matchMedia('(min-width: 981px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+  }
 
   /* ---------- Active nav link on scroll ---------- */
   const navLinks = $$('.nav-links a');
@@ -212,8 +215,8 @@ const CONTACT_EMAIL = 'hello@peckfitness.ai';
       answer: `Shipping options and delivery estimates are shown at checkout. For Amazon orders, check your Amazon order page. For anything else about delivery or tracking, contact ${SUPPORT}.` },
     { match: /\b(price|cost|how much|buy|purchase|order|launch|available|in stock|stock|discount|promo|coupon|links?\b|amazon|asin)/i,
       answer: `${PRICE} Before launch, you can drop your email in the early-access form below and the team will share details.` },
-    { match: /\b(apps?\b|download|program|subscription|membership)/i,
-      answer: `The PECK training app pairs the boards with guided sessions. Access terms (included, free or subscription) are being confirmed, so please check the product page or contact ${SUPPORT}.` },
+    { match: /\b(apps?\b|timers?|interval|download|program|subscription|membership)/i,
+      answer: `The PECK Train web app (/train) pairs the boards with 5 guided sessions, custom interval & stretch hold timers, a 10°–50° Incline Lab, and a recovery breathing studio. Access terms (included, free or subscription) are being confirmed, so please check the product page or contact ${SUPPORT}.` },
 
     /* --- 4. Product, setup, care --- */
     { match: /\b(weights|dumbbell|kettlebell|barbell|weighted|vest)/i,

@@ -98,11 +98,11 @@
     },
     {
       id: 'vmo-knee-resilience',
-      title: 'VMO & Knee Resilience',
+      title: 'VMO & Quad Control',
       category: 'knee',
       durationMinutes: 10,
-      tag: 'Tendon Strength',
-      desc: 'Targeted quad and vastus medialis oblique (VMO) loading to build bulletproof patellar tendons.',
+      tag: 'Lower-Body Strength',
+      desc: 'Targeted quad and vastus medialis oblique (VMO) loading for controlled heel-elevated strength progression.',
       inclineRange: '25° – 35° Incline',
       footOrientation: 'Heels Elevated',
       exercises: [
@@ -432,6 +432,8 @@
   let currentExerciseIndex = 0;
   let remainingSeconds = 60;
   let exerciseTotalSeconds = 60;
+  let transitionRestSeconds = 10;
+  let isTransitionRest = false;
   let timerInterval = null;
   let isTimerRunning = false;
   let loggedSessionReps = 0;
@@ -439,6 +441,7 @@
   const playerTitle = document.getElementById('player-title');
   const playerExName = document.getElementById('player-exercise-name');
   const playerTimeDisplay = document.getElementById('player-time-display');
+  const playerTimeLabel = document.getElementById('player-time-label');
   const playerCircle = document.getElementById('player-progress-circle');
   const playerCue = document.getElementById('player-cue');
   const playerBoardBadge = document.getElementById('player-board-badge');
@@ -447,6 +450,8 @@
   const playPauseBtn = document.getElementById('player-play-pause');
   const prevExBtn = document.getElementById('player-prev');
   const nextExBtn = document.getElementById('player-next');
+  const resetExBtn = document.getElementById('player-reset');
+  const restChipBtns = document.querySelectorAll('[data-transition-rest]');
   const repCountDisplay = document.getElementById('player-rep-count');
   const repPlusBtn = document.getElementById('rep-plus');
   const repMinusBtn = document.getElementById('rep-minus');
@@ -466,8 +471,9 @@
     playerCircle.style.strokeDashoffset = offset;
   }
 
-  function setExercise(idx) {
+  function setExercise(idx, silent = false) {
     if (!currentWorkout || idx < 0 || idx >= currentWorkout.exercises.length) return;
+    isTransitionRest = false;
     currentExerciseIndex = idx;
     const ex = currentWorkout.exercises[idx];
     exerciseTotalSeconds = ex.duration || 60;
@@ -477,6 +483,8 @@
     if (playerStepInfo) playerStepInfo.textContent = `Exercise ${idx + 1} of ${currentWorkout.exercises.length}`;
     if (playerExName) playerExName.textContent = ex.name;
     if (playerCue) playerCue.textContent = ex.cue;
+    if (playerTimeLabel) playerTimeLabel.textContent = 'Remaining';
+    if (playerCircle) playerCircle.classList.remove('rest-phase');
     if (playerBoardBadge) {
       playerBoardBadge.innerHTML = `📐 ${ex.incline}° Incline · 🦶 ${ex.placement}`;
     }
@@ -484,7 +492,29 @@
 
     updateCircleProgress();
     renderPlayerSequence();
-    playCueChange();
+    if (!silent) playCueChange();
+  }
+
+  function enterTransitionRest(nextIdx) {
+    const nextEx = currentWorkout.exercises[nextIdx];
+    isTransitionRest = true;
+    exerciseTotalSeconds = transitionRestSeconds;
+    remainingSeconds = transitionRestSeconds;
+
+    if (playerStepInfo) playerStepInfo.textContent = `Transition · Up Next (${nextIdx + 1} of ${currentWorkout.exercises.length})`;
+    if (playerExName) playerExName.textContent = `Rest · Prepare: ${nextEx.name}`;
+    if (playerCue) {
+      playerCue.textContent = `Step off the boards before adjusting incline to ${nextEx.incline}° (${nextEx.placement}). Confirm supports are seated before stepping on.`;
+    }
+    if (playerTimeLabel) playerTimeLabel.textContent = 'Rest & Setup';
+    if (playerCircle) playerCircle.classList.add('rest-phase');
+    if (playerBoardBadge) {
+      playerBoardBadge.innerHTML = `Next: 📐 ${nextEx.incline}° · 🦶 ${nextEx.placement}`;
+    }
+    if (playerTimeDisplay) playerTimeDisplay.textContent = fmtTime(remainingSeconds);
+
+    updateCircleProgress();
+    playTone(360, 'sine', 0.16, 0.25);
   }
 
   function renderPlayerSequence() {
@@ -520,9 +550,15 @@
           playTick();
         }
       } else {
-        // Exercise finished
-        if (currentExerciseIndex < currentWorkout.exercises.length - 1) {
+        // Phase finished
+        if (isTransitionRest) {
           setExercise(currentExerciseIndex + 1);
+        } else if (currentExerciseIndex < currentWorkout.exercises.length - 1) {
+          if (transitionRestSeconds > 0) {
+            enterTransitionRest(currentExerciseIndex + 1);
+          } else {
+            setExercise(currentExerciseIndex + 1);
+          }
         } else {
           // Entire workout complete!
           pauseTimer();
@@ -589,9 +625,317 @@
 
   if (prevExBtn) {
     prevExBtn.addEventListener('click', () => {
-      if (currentExerciseIndex > 0) {
+      if (isTransitionRest) {
+        setExercise(currentExerciseIndex);
+      } else if (currentExerciseIndex > 0) {
         setExercise(currentExerciseIndex - 1);
       }
+    });
+  }
+
+  if (resetExBtn) {
+    resetExBtn.addEventListener('click', () => {
+      pauseTimer();
+      setExercise(currentExerciseIndex, true);
+      if (playPauseBtn) playPauseBtn.textContent = 'Start Session';
+    });
+  }
+
+  restChipBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      restChipBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      transitionRestSeconds = Number(btn.getAttribute('data-transition-rest')) || 0;
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // CUSTOM INTERVAL & STRETCH HOLD TIMER ENGINE
+  // --------------------------------------------------------------------------
+  const customTimerDisplay = document.getElementById('custom-timer-display');
+  const customTimerPhase = document.getElementById('custom-timer-phase');
+  const customTimerProgress = document.getElementById('custom-timer-progress');
+  const customTimerTitle = document.getElementById('custom-timer-title');
+  const customTimerModeLabel = document.getElementById('custom-timer-mode-label');
+  const customTimerRoundBadge = document.getElementById('custom-timer-round-badge');
+  const customTimerCue = document.getElementById('custom-timer-cue');
+  const customTimerToggle = document.getElementById('custom-timer-toggle');
+  const customTimerSkip = document.getElementById('custom-timer-skip');
+  const customTimerReset = document.getElementById('custom-timer-reset');
+  const customTimerTotalEl = document.getElementById('custom-timer-total');
+  const applyCustomTimerBtn = document.getElementById('apply-custom-timer');
+  const inputWorkSec = document.getElementById('input-work-sec');
+  const inputRestSec = document.getElementById('input-rest-sec');
+  const inputRounds = document.getElementById('input-rounds');
+  const inputPrepSec = document.getElementById('input-prep-sec');
+  const labelWorkSec = document.getElementById('label-work-sec');
+  const labelRestSec = document.getElementById('label-rest-sec');
+  const labelRounds = document.getElementById('label-rounds');
+  const timerTypeBtns = document.querySelectorAll('[data-timer-type]');
+  const timerPresetBtns = document.querySelectorAll('[data-timer-preset]');
+
+  const TIMER_PRESETS = {
+    work40: { type: 'interval', title: '40s Work / 20s Rest', work: 40, rest: 20, rounds: 6, prep: 5 },
+    hold45: { type: 'hold', title: '45s Calf & Ankle Hold (L/R)', work: 45, rest: 10, rounds: 4, prep: 5 },
+    hold60: { type: 'hold', title: '60s Deep Squat Pry Hold', work: 60, rest: 20, rounds: 3, prep: 5 },
+    tabata: { type: 'interval', title: '30s Work / 15s Rest Conditioning', work: 30, rest: 15, rounds: 8, prep: 5 },
+    emom:   { type: 'interval', title: '50s Work / 10s Transition', work: 50, rest: 10, rounds: 5, prep: 5 }
+  };
+
+  let customCfg = { ...TIMER_PRESETS.work40 };
+  let customState = {
+    running: false,
+    phase: 'ready', // 'ready', 'prep', 'work', 'rest', 'done'
+    round: 1,
+    remaining: 40,
+    phaseTotal: 40,
+    intervalId: null
+  };
+
+  function calcCustomTotalSeconds() {
+    const work = Math.max(5, Number(inputWorkSec?.value) || 40);
+    const rest = Math.max(0, Number(inputRestSec?.value) || 0);
+    const rounds = Math.max(1, Number(inputRounds?.value) || 1);
+    const prep = Math.max(0, Number(inputPrepSec?.value) || 0);
+    return prep + (work * rounds) + (rest * Math.max(0, rounds - 1));
+  }
+
+  function updateCustomTotalPreview() {
+    if (customTimerTotalEl) {
+      customTimerTotalEl.textContent = fmtTime(calcCustomTotalSeconds());
+    }
+  }
+
+  function updateCustomRing() {
+    if (!customTimerProgress) return;
+    const total = Math.max(1, customState.phaseTotal);
+    const progress = (total - customState.remaining) / total;
+    customTimerProgress.style.strokeDashoffset = CIRCLE_CIRCUMFERENCE * (1 - progress);
+    customTimerProgress.classList.toggle('rest-phase', customState.phase === 'rest');
+    customTimerProgress.classList.toggle('prep-phase', customState.phase === 'prep');
+  }
+
+  function renderCustomTimerUI() {
+    if (customTimerTitle) customTimerTitle.textContent = customCfg.title;
+    if (customTimerDisplay) customTimerDisplay.textContent = fmtTime(customState.remaining);
+    if (customTimerRoundBadge) {
+      if (customCfg.type === 'hold') {
+        const sideLabel = customState.round % 2 === 1 ? 'Right / Side A' : 'Left / Side B';
+        customTimerRoundBadge.textContent = `Hold ${customState.round} of ${customCfg.rounds} · ${sideLabel}`;
+      } else {
+        customTimerRoundBadge.textContent = `Round ${customState.round} of ${customCfg.rounds}`;
+      }
+    }
+
+    const modeTag = customCfg.type === 'hold' ? 'STRETCH HOLD TIMER' : 'INTERVAL TIMER';
+    if (customState.phase === 'ready') {
+      if (customTimerModeLabel) customTimerModeLabel.textContent = `${modeTag} · READY`;
+      if (customTimerPhase) customTimerPhase.textContent = customCfg.type === 'hold' ? 'HOLD' : 'WORK';
+      if (customTimerCue) {
+        customTimerCue.textContent = 'Confirm your dual slant boards are set unloaded on a firm, level floor. Press Start Timer when ready.';
+      }
+    } else if (customState.phase === 'prep') {
+      if (customTimerModeLabel) customTimerModeLabel.textContent = `${modeTag} · GET READY`;
+      if (customTimerPhase) customTimerPhase.textContent = 'PREP';
+      if (customTimerCue) {
+        customTimerCue.textContent = 'Step onto the center of each textured grip surface and brace your core.';
+      }
+    } else if (customState.phase === 'work') {
+      if (customTimerModeLabel) customTimerModeLabel.textContent = `${modeTag} · ACTIVE`;
+      if (customTimerPhase) customTimerPhase.textContent = customCfg.type === 'hold' ? 'HOLD' : 'WORK';
+      if (customTimerCue) {
+        customTimerCue.textContent = customCfg.type === 'hold'
+          ? `Hold steady with slow nasal breathing (${customState.round % 2 === 1 ? 'Right / Side A' : 'Left / Side B'}). Keep heel contact controlled.`
+          : `Round ${customState.round} of ${customCfg.rounds}: Controlled tempo reps on the PECK Dual Slant Board. No bouncing.`;
+      }
+    } else if (customState.phase === 'rest') {
+      if (customTimerModeLabel) customTimerModeLabel.textContent = `${modeTag} · RECOVERY`;
+      if (customTimerPhase) customTimerPhase.textContent = customCfg.type === 'hold' ? 'SWITCH' : 'REST';
+      if (customTimerCue) {
+        customTimerCue.textContent = customCfg.type === 'hold'
+          ? 'Step off gently, shake out the calf, and set up the opposite foot for the next hold.'
+          : 'Rest and recover your breath. Step off completely if adjusting your 10°–50° incline angle.';
+      }
+    } else if (customState.phase === 'done') {
+      if (customTimerModeLabel) customTimerModeLabel.textContent = `${modeTag} · COMPLETE`;
+      if (customTimerPhase) customTimerPhase.textContent = 'DONE';
+      if (customTimerCue) {
+        customTimerCue.textContent = 'Session complete and logged to your PECK Train Progress & History.';
+      }
+    }
+
+    if (customTimerToggle) {
+      if (customState.running) customTimerToggle.textContent = 'Pause Timer';
+      else if (customState.phase === 'done') customTimerToggle.textContent = 'Restart Timer';
+      else if (customState.phase === 'ready') customTimerToggle.textContent = 'Start Timer';
+      else customTimerToggle.textContent = 'Resume Timer';
+    }
+
+    updateCustomRing();
+  }
+
+  function stopCustomTimerInterval() {
+    customState.running = false;
+    clearInterval(customState.intervalId);
+    customState.intervalId = null;
+  }
+
+  function resetCustomTimer() {
+    stopCustomTimerInterval();
+    customState.phase = 'ready';
+    customState.round = 1;
+    customState.remaining = customCfg.work;
+    customState.phaseTotal = customCfg.work;
+    renderCustomTimerUI();
+  }
+
+  function advanceCustomPhase() {
+    if (customState.phase === 'prep') {
+      customState.phase = 'work';
+      customState.remaining = customCfg.work;
+      customState.phaseTotal = customCfg.work;
+      playCueChange();
+    } else if (customState.phase === 'work') {
+      if (customState.round >= customCfg.rounds) {
+        stopCustomTimerInterval();
+        customState.phase = 'done';
+        customState.remaining = 0;
+        playCompleteChime();
+        const totalMin = Math.max(1, Math.round(((customCfg.work * customCfg.rounds) + (customCfg.rest * Math.max(0, customCfg.rounds - 1))) / 60));
+        addCompletedSession(`Custom Timer: ${customCfg.title}`, totalMin, customCfg.rounds);
+      } else if (customCfg.rest > 0) {
+        customState.phase = 'rest';
+        customState.remaining = customCfg.rest;
+        customState.phaseTotal = customCfg.rest;
+        playTone(360, 'sine', 0.18, 0.28);
+      } else {
+        customState.round += 1;
+        customState.phase = 'work';
+        customState.remaining = customCfg.work;
+        customState.phaseTotal = customCfg.work;
+        playCueChange();
+      }
+    } else if (customState.phase === 'rest') {
+      customState.round += 1;
+      customState.phase = 'work';
+      customState.remaining = customCfg.work;
+      customState.phaseTotal = customCfg.work;
+      playCueChange();
+    }
+    renderCustomTimerUI();
+  }
+
+  function startCustomTimer() {
+    if (customState.running) return;
+    initAudio();
+    if (customState.phase === 'ready' || customState.phase === 'done') {
+      customState.round = 1;
+      if (customCfg.prep > 0) {
+        customState.phase = 'prep';
+        customState.remaining = customCfg.prep;
+        customState.phaseTotal = customCfg.prep;
+      } else {
+        customState.phase = 'work';
+        customState.remaining = customCfg.work;
+        customState.phaseTotal = customCfg.work;
+      }
+      playCueChange();
+    }
+    customState.running = true;
+    renderCustomTimerUI();
+
+    customState.intervalId = setInterval(() => {
+      if (customState.remaining > 1) {
+        customState.remaining -= 1;
+        if (customState.remaining <= 3) playTick();
+        renderCustomTimerUI();
+      } else {
+        advanceCustomPhase();
+      }
+    }, 1000);
+  }
+
+  function applyTimerTypeLabels(type) {
+    timerTypeBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-timer-type') === type);
+    });
+    if (labelWorkSec) labelWorkSec.textContent = type === 'hold' ? 'Hold Duration (sec)' : 'Work Duration (sec)';
+    if (labelRestSec) labelRestSec.textContent = type === 'hold' ? 'Side Switch (sec)' : 'Rest Duration (sec)';
+    if (labelRounds) labelRounds.textContent = type === 'hold' ? 'Total Holds' : 'Rounds / Sets';
+  }
+
+  if (customTimerToggle) {
+    customTimerToggle.addEventListener('click', () => {
+      if (customState.running) {
+        stopCustomTimerInterval();
+        renderCustomTimerUI();
+      } else {
+        startCustomTimer();
+      }
+    });
+  }
+
+  if (customTimerSkip) {
+    customTimerSkip.addEventListener('click', () => {
+      if (customState.phase === 'ready' || customState.phase === 'done') return;
+      advanceCustomPhase();
+    });
+  }
+
+  if (customTimerReset) {
+    customTimerReset.addEventListener('click', resetCustomTimer);
+  }
+
+  timerTypeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nextType = btn.getAttribute('data-timer-type') || 'interval';
+      customCfg.type = nextType;
+      applyTimerTypeLabels(nextType);
+      resetCustomTimer();
+    });
+  });
+
+  timerPresetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-timer-preset');
+      const preset = TIMER_PRESETS[key];
+      if (!preset) return;
+      timerPresetBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      customCfg = { ...preset };
+      if (inputWorkSec) inputWorkSec.value = preset.work;
+      if (inputRestSec) inputRestSec.value = preset.rest;
+      if (inputRounds) inputRounds.value = preset.rounds;
+      if (inputPrepSec) inputPrepSec.value = preset.prep;
+      applyTimerTypeLabels(preset.type);
+      updateCustomTotalPreview();
+      resetCustomTimer();
+    });
+  });
+
+  [inputWorkSec, inputRestSec, inputRounds, inputPrepSec].forEach(el => {
+    if (el) el.addEventListener('input', updateCustomTotalPreview);
+  });
+
+  if (applyCustomTimerBtn) {
+    applyCustomTimerBtn.addEventListener('click', () => {
+      const work = Math.max(5, Math.min(600, Number(inputWorkSec?.value) || 40));
+      const rest = Math.max(0, Math.min(300, Number(inputRestSec?.value) || 0));
+      const rounds = Math.max(1, Math.min(30, Number(inputRounds?.value) || 1));
+      const prep = Math.max(0, Math.min(30, Number(inputPrepSec?.value) || 0));
+      timerPresetBtns.forEach(b => b.classList.remove('active'));
+      customCfg = {
+        ...customCfg,
+        work,
+        rest,
+        rounds,
+        prep,
+        title: customCfg.type === 'hold'
+          ? `${work}s Hold / ${rest}s Switch × ${rounds}`
+          : `${work}s Work / ${rest}s Rest × ${rounds}`
+      };
+      updateCustomTotalPreview();
+      resetCustomTimer();
     });
   }
 
@@ -1100,8 +1444,11 @@
   // --------------------------------------------------------------------------
   checkAuthAndRender();
   renderWorkouts();
-  setExercise(0);
+  setExercise(0, true);
   updateAngleLab(20);
   renderStats();
+  applyTimerTypeLabels(customCfg.type);
+  updateCustomTotalPreview();
+  resetCustomTimer();
 
 })();

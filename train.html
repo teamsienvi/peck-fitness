@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PECK Train — Standalone Slant Board Training App | PECK Fitness</title>
-  <meta name="description" content="Dedicated standalone PECK Train companion app. Guided slant board workouts, interactive 10°–50° incline laboratory, rep counting, interval timers, and recovery breathing." />
+  <meta name="description" content="Standalone PECK Train app with 5 guided slant board workouts, custom interval and stretch hold timers, 10°–50° incline lab, and recovery breathing." />
   <meta name="theme-color" content="#121411" />
   <link rel="canonical" href="https://peckfitness.ai/train" />
 
@@ -28,6 +28,34 @@
   
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/train.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://peckfitness.ai/train#app",
+        "name": "PECK Train — Dual Slant Board Companion App",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "Web",
+        "url": "https://peckfitness.ai/train",
+        "description": "Web training companion for the PECK Fitness Adjustable Dual Slant Board featuring 5 guided slant board routines, custom interval and stretch hold timers, an interactive 10°–50° incline simulator, recovery breath pacer, and session progress tracking.",
+        "publisher": {
+          "@id": "https://peckfitness.ai/#organization"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://peckfitness.ai/train#breadcrumb",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "PECK Fitness", "item": "https://peckfitness.ai/" },
+          { "@type": "ListItem", "position": 2, "name": "PECK Train App", "item": "https://peckfitness.ai/train" }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body class="page-train">
 
@@ -41,6 +69,8 @@
         <a href="/#why">Why PECK</a>
         <a href="/#specs">Specs</a>
         <a href="/train" class="active">Training app</a>
+        <a href="/blog">Blog</a>
+        <a href="/#faq">FAQ</a>
         <a href="/assistant">AI assistant</a>
       </div>
       <div class="nav-right">
@@ -137,6 +167,9 @@
       <button class="train-tab-btn" role="tab" aria-selected="false" data-tab-target="view-player">
         ▶ Active Session Player
       </button>
+      <button class="train-tab-btn" role="tab" aria-selected="false" data-tab-target="view-timers">
+        ⏱ Interval & Hold Timers
+      </button>
       <button class="train-tab-btn" role="tab" aria-selected="false" data-tab-target="view-angle-lab">
         📐 Incline Lab (10°–50°)
       </button>
@@ -179,7 +212,7 @@
         <button class="train-filter-btn active" data-filter="all">All Routines (5)</button>
         <button class="train-filter-btn" data-filter="mobility">Mobility & Stretches</button>
         <button class="train-filter-btn" data-filter="strength">Squats & Strength</button>
-        <button class="train-filter-btn" data-filter="knee">Knee Health & VMO</button>
+        <button class="train-filter-btn" data-filter="knee">Quad &amp; VMO Focus</button>
         <button class="train-filter-btn" data-filter="recovery">Post-Lift Recovery</button>
       </div>
 
@@ -215,7 +248,7 @@
             </svg>
             <div class="player-timer-inner">
               <div class="player-time-display" id="player-time-display">01:00</div>
-              <div class="player-time-label">Remaining</div>
+              <div class="player-time-label" id="player-time-label">Remaining</div>
             </div>
           </div>
 
@@ -223,6 +256,15 @@
           <h2 class="player-exercise-name" id="player-exercise-name">Bilateral Calf Raise</h2>
           <div class="player-cue-box" id="player-cue">
             Slow 3-second eccentric lower into full ankle stretch. Pause at the bottom for 1 second before driving up.
+          </div>
+
+          <!-- Transition Rest Setting -->
+          <div class="player-rest-bar" role="group" aria-label="Transition rest timer between exercises">
+            <span>Transition Rest:</span>
+            <button type="button" class="rest-chip" data-transition-rest="0">Off</button>
+            <button type="button" class="rest-chip active" data-transition-rest="10">10s</button>
+            <button type="button" class="rest-chip" data-transition-rest="15">15s</button>
+            <button type="button" class="rest-chip" data-transition-rest="30">30s</button>
           </div>
 
           <!-- Rep Counter -->
@@ -238,6 +280,7 @@
           <div class="player-controls">
             <button class="btn-ctrl" id="player-prev" aria-label="Previous Exercise">⏮ Prev</button>
             <button class="btn-ctrl main-play" id="player-play-pause">Start Session</button>
+            <button class="btn-ctrl" id="player-reset" aria-label="Reset current exercise timer">↺ Reset</button>
             <button class="btn-ctrl" id="player-next" aria-label="Next Exercise">⏭ Next / Skip</button>
           </div>
         </div>
@@ -261,6 +304,104 @@
           </div>
         </aside>
 
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 2B: CUSTOM INTERVAL & STRETCH HOLD TIMERS
+         ==================================================================== -->
+    <section class="train-view-pane" id="view-timers" role="tabpanel">
+      <div class="timers-container">
+        <div class="timer-stage-card">
+          <div class="player-header">
+            <div class="player-session-title">
+              <small id="custom-timer-mode-label">INTERVAL TIMER · READY</small>
+              <h3 id="custom-timer-title">40s Work / 20s Rest</h3>
+            </div>
+            <div class="player-board-badge" id="custom-timer-round-badge">
+              Round 1 of 6
+            </div>
+          </div>
+
+          <div class="player-timer-wrap">
+            <svg class="player-timer-svg" viewBox="0 0 240 240">
+              <circle class="timer-bg-circle" cx="120" cy="120" r="110"></circle>
+              <circle class="timer-progress-circle" id="custom-timer-progress" cx="120" cy="120" r="110"></circle>
+            </svg>
+            <div class="player-timer-inner">
+              <div class="player-time-display" id="custom-timer-display">00:40</div>
+              <div class="player-time-label" id="custom-timer-phase">WORK</div>
+            </div>
+          </div>
+
+          <div class="timer-phase-cue" id="custom-timer-cue">
+            Set your boards unloaded at your chosen 10°–50° incline. Press Start to begin with a 5-second prep countdown.
+          </div>
+
+          <div class="player-controls">
+            <button type="button" class="btn-ctrl main-play" id="custom-timer-toggle">Start Timer</button>
+            <button type="button" class="btn-ctrl" id="custom-timer-skip">⏭ Next Phase</button>
+            <button type="button" class="btn-ctrl" id="custom-timer-reset">↺ Reset</button>
+          </div>
+
+          <div class="timer-quick-presets">
+            <span class="timer-presets-label">Slant Board Timer Presets</span>
+            <div class="timer-preset-grid">
+              <button type="button" class="preset-btn active" data-timer-preset="work40">40s Work / 20s Rest × 6</button>
+              <button type="button" class="preset-btn" data-timer-preset="hold45">45s Calf Hold (L/R × 2)</button>
+              <button type="button" class="preset-btn" data-timer-preset="hold60">60s Squat Pry Hold × 3</button>
+              <button type="button" class="preset-btn" data-timer-preset="tabata">30s Work / 15s Rest × 8</button>
+              <button type="button" class="preset-btn" data-timer-preset="emom">50s Work / 10s Rest × 5</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="timer-config-panel">
+          <div class="sequence-card">
+            <h4>Configure Custom Timer</h4>
+            <div class="timer-mode-switch" role="group" aria-label="Timer type">
+              <button type="button" class="protocol-btn active" data-timer-type="interval">Interval (Work / Rest)</button>
+              <button type="button" class="protocol-btn" data-timer-type="hold">Stretch Hold (L / R)</button>
+            </div>
+
+            <div class="timer-inputs-grid">
+              <label class="timer-input-field">
+                <span id="label-work-sec">Work Duration (sec)</span>
+                <input type="number" id="input-work-sec" min="5" max="600" step="5" value="40" />
+              </label>
+              <label class="timer-input-field">
+                <span id="label-rest-sec">Rest / Switch (sec)</span>
+                <input type="number" id="input-rest-sec" min="0" max="300" step="5" value="20" />
+              </label>
+              <label class="timer-input-field">
+                <span id="label-rounds">Rounds / Sets</span>
+                <input type="number" id="input-rounds" min="1" max="30" step="1" value="6" />
+              </label>
+              <label class="timer-input-field">
+                <span>Prep Countdown (sec)</span>
+                <input type="number" id="input-prep-sec" min="0" max="30" step="1" value="5" />
+              </label>
+            </div>
+
+            <div class="timer-total-summary">
+              <span>Total Session Time:</span>
+              <strong id="custom-timer-total">06:05</strong>
+            </div>
+
+            <button type="button" class="train-btn-primary" id="apply-custom-timer" style="width:100%; justify-content:center;">
+              Apply Timer Settings
+            </button>
+          </div>
+
+          <div class="sequence-card">
+            <h4>Audio & Safe Pacing</h4>
+            <ul style="font-size:0.78rem; color:var(--train-text-dim); padding-left:16px; margin:0; line-height:1.55;">
+              <li>3-2-1 audio countdown ticks before every work, switch, and rest transition.</li>
+              <li>Use rest periods to step off the boards before changing your 10°–50° incline setting.</li>
+              <li>Completed timer sessions log automatically into your Progress & History tab.</li>
+            </ul>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -490,6 +631,33 @@
     </div>
   </div>
 
+  <!-- Crawlable SEO/AEO Companion Overview (Always Indexable) -->
+  <section class="train-seo-overview" aria-label="About PECK Train">
+    <div class="wrap">
+      <div class="train-seo-grid">
+        <div>
+          <div class="eyebrow">Slant Board Training Companion</div>
+          <h1>PECK Train: Guided Routines, Interval Timers &amp; 10°–50° Incline Lab</h1>
+          <p>PECK Train pairs directly with the PECK Fitness Adjustable Dual Slant Board set. Follow 5 structured mobility and strength routines, run custom work/rest interval or stretch hold timers with audio 3-2-1 countdown cues, preview muscle recruitment across 10° to 50° inclines, and track reps and streaks in your browser.</p>
+        </div>
+        <div class="train-seo-cards">
+          <div class="train-seo-card">
+            <strong>5 Guided Flows</strong>
+            <span>Calf + Ankle Flow (5m), Squat Depth &amp; Hip Opener (8m), VMO &amp; Lower-Body Strength (10m), Achilles &amp; Dorsiflexion Builder (7m), and Post-Training Decompression (6m).</span>
+          </div>
+          <div class="train-seo-card">
+            <strong>Custom Interval &amp; Hold Timers</strong>
+            <span>Configurable work/rest rounds, left/right calf stretch hold presets (30s–90s), transition rest countdowns between exercises, and Web Audio cues.</span>
+          </div>
+          <div class="train-seo-card">
+            <strong>Training Guides &amp; FAQ</strong>
+            <span>New to slant board training? Read our <a href="/blog/slant-board-angles-guide-10-to-50-degrees">10°–50° angle guide</a>, <a href="/blog/heel-elevated-squats-slant-board-guide">heel-elevated squat guide</a>, or <a href="/#faq">PECK Fitness FAQ</a>.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Global Footer -->
   <footer class="site-footer">
     <div class="wrap footer-top">
@@ -503,7 +671,7 @@
     </div>
     <div class="wrap footer-inner">
       <span>© 2026 PECK FITNESS · <a href="mailto:hello@peckfitness.ai" style="color:inherit;">hello@peckfitness.ai</a></span>
-      <span>PECK Train Standalone App · Dual Slant Board System</span>
+      <span><a href="/">Home</a> · <a href="/blog">Blog</a> · <a href="/#faq">FAQ</a> · <a href="/assistant">AI Assistant</a></span>
     </div>
   </footer>
 

@@ -3,7 +3,10 @@
   "rewrites": [
     { "source": "/assistant", "destination": "/assistant.html" },
     { "source": "/train", "destination": "/train.html" },
-    { "source": "/app", "destination": "/train.html" }
+    { "source": "/app", "destination": "/train.html" },
+    { "source": "/blog", "destination": "/blog/index.html" },
+    { "source": "/blog/", "destination": "/blog/index.html" },
+    { "source": "/blog/:slug", "destination": "/blog/:slug.html" }
   ],
   "crons": [
     {

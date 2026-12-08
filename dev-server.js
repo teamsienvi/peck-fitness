@@ -1,5 +1,6 @@
 // dev-server.js - Zero-dependency local dev server for PECK Fitness
-// Serves static files and routes /api/chat and /api/auth endpoints.
+// Serves static files, clean URLs (/train, /assistant, /blog, /blog/:slug),
+// SEO crawler files (/sitemap.xml, /robots.txt, /llms.txt), and API endpoints.
 
 const http = require('http');
 const fs = require('fs');
@@ -24,13 +25,16 @@ if (fs.existsSync(envPath)) {
 
 const chatHandler = require('./api/chat.js');
 const authHandler = require('./api/auth.js');
+const dailySeoHandler = require('./api/cron/daily-seo.js');
 const PORT = process.env.PORT || 3000;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=UTF-8',
   '.css': 'text/css; charset=UTF-8',
   '.js': 'application/javascript; charset=UTF-8',
-  '.json': 'application/json',
+  '.json': 'application/json; charset=UTF-8',
+  '.xml': 'application/xml; charset=UTF-8',
+  '.txt': 'text/plain; charset=UTF-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -43,7 +47,23 @@ const server = http.createServer((req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = decodeURIComponent(parsedUrl.pathname);
 
+  // Adapter for Express/Vercel res.status().json()
+  res.status = (code) => {
+    res.statusCode = code;
+    return {
+      json: (data) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify(data));
+      }
+    };
+  };
+
   // API Routes
+  if (pathname === '/api/cron/daily-seo') {
+    dailySeoHandler(req, res);
+    return;
+  }
+
   if (pathname === '/api/chat' || pathname.startsWith('/api/auth')) {
     let body = '';
     req.on('data', (chunk) => { body += chunk; });
@@ -53,17 +73,6 @@ const server = http.createServer((req, res) => {
       } catch {
         req.body = {};
       }
-
-      // Adapter for Express/Vercel res.status().json()
-      res.status = (code) => {
-        res.statusCode = code;
-        return {
-          json: (data) => {
-            res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify(data));
-          }
-        };
-      };
 
       if (pathname === '/api/chat') {
         chatHandler(req, res);
@@ -76,18 +85,33 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Static File Serving
+  // Static File & Clean URL Resolution
   let filePath = path.join(__dirname, pathname === '/' ? 'index.html' : pathname);
   if (pathname === '/assistant' || pathname === '/assistant/') {
     filePath = path.join(__dirname, 'assistant.html');
   } else if (pathname === '/train' || pathname === '/train/' || pathname === '/app' || pathname === '/app/') {
     filePath = path.join(__dirname, 'train.html');
+  } else if (pathname === '/blog' || pathname === '/blog/') {
+    filePath = path.join(__dirname, 'blog', 'index.html');
+  } else if (pathname.startsWith('/blog/') && !path.extname(pathname)) {
+    const slugFile = path.join(__dirname, `${pathname.replace(/\/+$/, '')}.html`);
+    if (fs.existsSync(slugFile)) {
+      filePath = slugFile;
+    } else {
+      filePath = path.join(__dirname, '404.html');
+    }
   } else if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(__dirname, 'index.html');
+    const htmlCandidate = path.join(__dirname, `${pathname.replace(/\/+$/, '')}.html`);
+    if (fs.existsSync(htmlCandidate)) {
+      filePath = htmlCandidate;
+    } else {
+      filePath = path.join(__dirname, '404.html');
+    }
   }
 
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const statusCode = path.basename(filePath) === '404.html' ? 404 : 200;
 
   fs.readFile(filePath, (err, content) => {
     if (err) {
@@ -95,7 +119,7 @@ const server = http.createServer((req, res) => {
       res.end('Server error loading file');
       return;
     }
-    res.writeHead(200, { 'Content-Type': contentType });
+    res.writeHead(statusCode, { 'Content-Type': contentType });
     res.end(content);
   });
 });
@@ -107,7 +131,9 @@ function listen(port) {
     console.log(`\nPECK Fitness running:`);
     console.log(`  Landing page:       http://localhost:${port}/`);
     console.log(`  PECK Train App:     http://localhost:${port}/train`);
-    console.log(`  AI Assistant page:  http://localhost:${port}/assistant\n`);
+    console.log(`  SEO/AEO Blog Hub:   http://localhost:${port}/blog`);
+    console.log(`  AI Assistant page:  http://localhost:${port}/assistant`);
+    console.log(`  Sitemap / Robots:   http://localhost:${port}/sitemap.xml | /robots.txt | /llms.txt\n`);
   });
 }
 
