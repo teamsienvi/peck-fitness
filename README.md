@@ -53,13 +53,13 @@ npx -y serve .
 
 ## Deploy
 
-- **Production Domain**: [peckfitness.ai](https://peckfitness.ai/)
+- **Production Domain**: [peckfitness.ai](https://www.peckfitness.ai/)
 - **Vercel** (Live preview): [peck-fitness.vercel.app](https://peck-fitness.vercel.app/)
 
 ## Pre-launch status
 
 - [x] Official contact and support email set to `hello@peckfitness.ai`.
-- [x] Canonical, Open Graph, and JSON-LD URLs updated to `https://peckfitness.ai/`.
+- [x] Canonical, Open Graph, and JSON-LD URLs updated to `https://www.peckfitness.ai/`.
 - [x] Chat widget wired to AI assistant backend with client-side fallback.
 - [x] Free preview limit (3 questions) with 6-digit email OTP verification.
 - [x] Minimized floating chat widget + dedicated standalone `/assistant` page.

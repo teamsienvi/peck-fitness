@@ -1,5 +1,5 @@
 # PECK Fitness — robots.txt
-# https://peckfitness.ai/robots.txt
+# https://www.peckfitness.ai/robots.txt
 
 User-agent: *
 Allow: /
@@ -38,4 +38,4 @@ User-agent: Applebot-Extended
 Allow: /
 Disallow: /api/
 
-Sitemap: https://peckfitness.ai/sitemap.xml
+Sitemap: https://www.peckfitness.ai/sitemap.xml

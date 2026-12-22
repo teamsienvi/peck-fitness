@@ -1,7 +1,7 @@
 // Vercel Cron Serverless Function: Daily SEO/AEO Health, Sitemap & IndexNow Verification for PECK Fitness (peckfitness.ai)
 // Scheduled via vercel.json at "0 4 * * *" (04:00 UTC / 12:00 PM PHT)
 
-const SITE_URL = (process.env.SITE_URL || 'https://peckfitness.ai').replace(/\/+$/, '');
+const SITE_URL = (process.env.SITE_URL || 'https://www.peckfitness.ai').replace(/\/+$/, '');
 
 const HTML_ROUTES = [
   '/',
@@ -25,13 +25,15 @@ function inspectHtmlSeo(html) {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const descMatch = html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
   const canonicalMatch = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i);
+  const canonicalHref = canonicalMatch ? canonicalMatch[1].trim() : '';
   const h1Count = (html.match(/<h1[\s>]/gi) || []).length;
   const jsonLdBlocks = (html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>/gi) || []).length;
 
   return {
     titleLength: titleMatch ? titleMatch[1].trim().length : 0,
     hasMetaDescription: Boolean(descMatch && descMatch[1].trim().length >= 50),
-    hasCanonical: Boolean(canonicalMatch),
+    hasCanonical: Boolean(canonicalHref),
+    canonicalMatchesSiteUrl: Boolean(canonicalHref && canonicalHref.startsWith(SITE_URL)),
     h1Count,
     jsonLdBlocks,
   };
