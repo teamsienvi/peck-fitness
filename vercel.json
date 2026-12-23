@@ -7,11 +7,5 @@
     { "source": "/blog", "destination": "/blog/index.html" },
     { "source": "/blog/", "destination": "/blog/index.html" },
     { "source": "/blog/:slug", "destination": "/blog/:slug.html" }
-  ],
-  "crons": [
-    {
-      "path": "/api/cron/daily-seo",
-      "schedule": "0 4 * * *"
-    }
   ]
 }
